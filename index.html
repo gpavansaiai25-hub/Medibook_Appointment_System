@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediBook - Outpatient Appointment System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans">
+  <!-- Top Navbar -->
+  <nav class="bg-indigo-700 text-white px-6 py-4 shadow flex justify-between items-center">
+    <div class="flex items-center space-x-3">
+      <span class="font-bold text-xl tracking-wide">MediBook</span>
+      <span class="text-xs bg-indigo-500 px-2 py-0.5 rounded">UX & Appointment Portal</span>
+    </div>
+    <div class="space-x-2 text-sm font-medium">
+      <button onclick="showTab('dashboard')" id="btn-dashboard" class="tab-btn bg-indigo-900 px-3 py-1.5 rounded">Dashboard</button>
+      <button onclick="showTab('doctors')" id="btn-doctors" class="tab-btn hover:bg-indigo-600 px-3 py-1.5 rounded">Doctors & Slots</button>
+      <button onclick="showTab('appointments')" id="btn-appointments" class="tab-btn hover:bg-indigo-600 px-3 py-1.5 rounded">Appointments (CRUD)</button>
+      <button onclick="showTab('api')" id="btn-api" class="tab-btn hover:bg-indigo-600 px-3 py-1.5 rounded">REST API Tester</button>
+      <button onclick="showTab('db')" id="btn-db" class="tab-btn hover:bg-indigo-600 px-3 py-1.5 rounded">MySQL Schema & Rows</button>
+    </div>
+  </nav>
+
+  <main class="max-w-6xl mx-auto p-6">
+    <!-- TAB 1: DASHBOARD -->
+    <section id="tab-dashboard" class="tab-section space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-lg shadow-sm border-l-4 border-indigo-600">
+          <p class="text-xs text-slate-500 uppercase font-semibold">Total Doctors</p>
+          <p class="text-2xl font-bold mt-1">12 Active</p>
+        </div>
+        <div class="bg-white p-5 rounded-lg shadow-sm border-l-4 border-emerald-500">
+          <p class="text-xs text-slate-500 uppercase font-semibold">Available Slots Today</p>
+          <p class="text-2xl font-bold mt-1" id="stat-slots">18 Open</p>
+        </div>
+        <div class="bg-white p-5 rounded-lg shadow-sm border-l-4 border-amber-500">
+          <p class="text-xs text-slate-500 uppercase font-semibold">Confirmed Bookings</p>
+          <p class="text-2xl font-bold mt-1" id="stat-confirmed">3</p>
+        </div>
+        <div class="bg-white p-5 rounded-lg shadow-sm border-l-4 border-rose-500">
+          <p class="text-xs text-slate-500 uppercase font-semibold">Cancelled Visits</p>
+          <p class="text-2xl font-bold mt-1" id="stat-cancelled">1</p>
+        </div>
+      </div>
+
+      <div class="bg-white p-6 rounded-lg shadow-sm">
+        <h2 class="text-lg font-bold mb-3">Quick Overview — Today's Clinic Schedule</h2>
+        <p class="text-sm text-slate-600 mb-4">Real-time outpatient slot utilization mapped to Patient, Doctor, Clinic Admin, and Payment Gateway use cases.</p>
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="bg-slate-100 border-b">
+              <th class="p-3">Appointment #</th>
+              <th class="p-3">Patient</th>
+              <th class="p-3">Doctor & Dept</th>
+              <th class="p-3">Date & Slot</th>
+              <th class="p-3">Status</th>
+            </tr>
+          </thead>
+          <tbody id="dash-table"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 2: DOCTORS & SLOTS (READ / SEARCH) -->
+    <section id="tab-doctors" class="tab-section hidden space-y-4">
+      <div class="bg-white p-6 rounded-lg shadow-sm">
+        <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+          <h2 class="text-lg font-bold">Doctor Directory & Availability Slots</h2>
+          <input type="text" id="docSearch" onkeyup="renderDoctors()" placeholder="Search doctor or specialty..." class="border rounded px-3 py-1.5 text-sm w-64" />
+        </div>
+        <div id="doctor-cards" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: APPOINTMENTS (CREATE / UPDATE / CANCEL) -->
+    <section id="tab-appointments" class="tab-section hidden space-y-6">
+      <!-- Create Form -->
+      <div class="bg-white p-6 rounded-lg shadow-sm">
+        <h2 class="text-lg font-bold mb-4">Book New Appointment (Includes Login & Payment)</h2>
+        <form onsubmit="bookAppointment(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+          <div>
+            <label class="block font-medium mb-1">Patient Name</label>
+            <input type="text" id="f-patient" required placeholder="e.g., Arjun Nair" class="w-full border rounded px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-medium mb-1">Select Doctor</label>
+            <select id="f-doctor" class="w-full border rounded px-3 py-2">
+              <option value="Dr. Priya Sharma (Cardiology)">Dr. Priya Sharma (Cardiology)</option>
+              <option value="Dr. Rohan Verma (Dermatology)">Dr. Rohan Verma (Dermatology)</option>
+              <option value="Dr. Meera Iyer (Orthopedics)">Dr. Meera Iyer (Orthopedics)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-medium mb-1">Available Time Slot</label>
+            <select id="f-slot" class="w-full border rounded px-3 py-2">
+              <option value="2026-12-11 | 10:00 AM - 10:30 AM">2026-12-11 | 10:00 AM - 10:30 AM</option>
+              <option value="2026-12-11 | 11:30 AM - 12:00 PM">2026-12-11 | 11:30 AM - 12:00 PM</option>
+              <option value="2026-12-11 | 04:00 PM - 04:30 PM">2026-12-11 | 04:00 PM - 04:30 PM</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-medium mb-1">Reason for Visit</label>
+            <input type="text" id="f-reason" required placeholder="Routine checkup" class="w-full border rounded px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-medium mb-1">Promo / Insurance Code (Optional)</label>
+            <input type="text" id="f-promo" placeholder="HEALTH20" class="w-full border rounded px-3 py-2" />
+          </div>
+          <div class="flex items-end">
+            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-4 rounded">Confirm & Pay ₹500</button>
+          </div>
+        </form>
+        <p id="toast-msg" class="text-emerald-600 font-semibold text-sm mt-3 hidden"></p>
+      </div>
+
+      <!-- Manage List (Update & Delete/Cancel) -->
+      <div class="bg-white p-6 rounded-lg shadow-sm">
+        <h2 class="text-lg font-bold mb-4">Manage Appointments (Reschedule / Cancel)</h2>
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="bg-slate-100 border-b">
+              <th class="p-3">ID</th>
+              <th class="p-3">Patient</th>
+              <th class="p-3">Doctor</th>
+              <th class="p-3">Time Slot</th>
+              <th class="p-3">Status</th>
+              <th class="p-3">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="appt-table"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 4: REST API TESTER -->
+    <section id="tab-api" class="tab-section hidden space-y-4">
+      <div class="bg-slate-900 text-slate-100 p-6 rounded-lg shadow">
+        <div class="flex flex-wrap items-center gap-3 mb-4">
+          <select id="api-method" class="bg-emerald-600 text-white font-bold px-3 py-2 rounded text-sm">
+            <option value="GET">GET</option>
+            <option value="POST">POST</option>
+            <option value="PUT">PUT</option>
+            <option value="DELETE">DELETE</option>
+          </select>
+          <input type="text" id="api-url" value="http://localhost:8080/api/appointments" class="bg-slate-800 border border-slate-700 text-emerald-300 font-mono text-sm px-3 py-2 rounded flex-1" />
+          <button onclick="runApiMock()" class="bg-indigo-600 hover:bg-indigo-500 px-4 py-2 rounded text-sm font-semibold">Send Request</button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
+          <div>
+            <p class="text-slate-400 mb-1">Request Payload (JSON)</p>
+            <pre class="bg-slate-800 p-4 rounded border border-slate-700 overflow-x-auto">{
+  "patientId": 101,
+  "doctorId": 12,
+  "slotId": 45,
+  "appointmentDate": "2026-12-11",
+  "reasonForVisit": "Routine Cardiology Consultation",
+  "promoCode": "HEALTH20"
+}</pre>
+          </div>
+          <div>
+            <p class="text-emerald-400 mb-1">Response — Status: <span id="api-status">200 OK</span></p>
+            <pre id="api-response" class="bg-slate-800 p-4 rounded border border-slate-700 text-emerald-300 overflow-x-auto"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: MYSQL DATABASE SCHEMA & ROWS -->
+    <section id="tab-db" class="tab-section hidden space-y-4">
+      <div class="bg-white p-6 rounded-lg shadow-sm">
+        <h2 class="text-lg font-bold mb-1">MySQL Relational Schema & Foreign Key Evidence (`medibook_db`)</h2>
+        <p class="text-xs text-slate-500 mb-4">Showing `appointment` table with `appointment_id (PK)` and foreign keys `patient_id (FK)`, `doctor_id (FK)`, `slot_id (FK)`.</p>
+        <div class="bg-slate-900 text-emerald-300 font-mono text-xs p-4 rounded mb-4">
+          mysql&gt; SELECT appointment_id, appointment_number, patient_id, doctor_id, slot_id, status FROM appointment;
+        </div>
+        <table class="w-full text-left border-collapse font-mono text-xs border">
+          <thead>
+            <tr class="bg-slate-200 border-b">
+              <th class="p-2 border">appointment_id (PK)</th>
+              <th class="p-2 border">appointment_number (UK)</th>
+              <th class="p-2 border">patient_id (FK)</th>
+              <th class="p-2 border">doctor_id (FK)</th>
+              <th class="p-2 border">slot_id (FK)</th>
+              <th class="p-2 border">appointment_date</th>
+              <th class="p-2 border">status</th>
+            </tr>
+          </thead>
+          <tbody id="db-table"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const doctors = [
+      { id: 12, code: 'DOC-101', name: 'Dr. Priya Sharma', dept: 'Cardiology', qual: 'MD, DM Cardiology', slots: ['10:00 AM (AVAILABLE)', '11:30 AM (BOOKED)', '04:00 PM (AVAILABLE)'] },
+      { id: 14, code: 'DOC-102', name: 'Dr. Rohan Verma', dept: 'Dermatology', qual: 'MBBS, MD', slots: ['09:30 AM (AVAILABLE)', '02:00 PM (AVAILABLE)'] },
+      { id: 15, code: 'DOC-103', name: 'Dr. Meera Iyer', dept: 'Orthopedics', qual: 'MS Ortho', slots: ['11:00 AM (BOOKED)', '05:00 PM (AVAILABLE)'] }
+    ];
+
+    let appointments = [
+      { id: 1, num: 'APT-2026-001', pid: 101, did: 12, sid: 44, patient: 'Ananya Rao', doctor: 'Dr. Priya Sharma (Cardiology)', slot: '2026-12-10 | 11:30 AM - 12:00 PM', status: 'CONFIRMED' },
+      { id: 2, num: 'APT-2026-002', pid: 102, did: 15, sid: 48, patient: 'Karthik Gowda', doctor: 'Dr. Meera Iyer (Orthopedics)', slot: '2026-12-10 | 11:00 AM - 11:30 AM', status: 'RESCHEDULED' },
+      { id: 3, num: 'APT-2026-003', pid: 103, did: 14, sid: 51, patient: 'Sneha Kulkarni', doctor: 'Dr. Rohan Verma (Dermatology)', slot: '2026-12-10 | 03:00 PM - 03:30 PM', status: 'CANCELLED' }
+    ];
+
+    function showTab(tab) {
+      document.querySelectorAll('.tab-section').forEach(el => el.classList.add('hidden'));
+      document.getElementById('tab-' + tab).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('bg-indigo-900'));
+      document.getElementById('btn-' + tab).classList.add('bg-indigo-900');
+      renderAll();
+    }
+
+    function badge(status) {
+      if (status === 'CONFIRMED') return '<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-semibold text-xs">CONFIRMED</span>';
+      if (status === 'RESCHEDULED') return '<span class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-semibold text-xs">RESCHEDULED</span>';
+      return '<span class="bg-rose-100 text-rose-800 px-2 py-0.5 rounded font-semibold text-xs">CANCELLED</span>';
+    }
+
+    function renderAll() {
+      document.getElementById('dash-table').innerHTML = appointments.map(a => `
+        <tr class="border-b"><td class="p-3 font-mono">${a.num}</td><td class="p-3">${a.patient}</td><td class="p-3">${a.doctor}</td><td class="p-3">${a.slot}</td><td class="p-3">${badge(a.status)}</td></tr>
+      `).join('');
+
+      document.getElementById('appt-table').innerHTML = appointments.map(a => `
+        <tr class="border-b">
+          <td class="p-3 font-mono">${a.num}</td>
+          <td class="p-3">${a.patient}</td>
+          <td class="p-3">${a.doctor}</td>
+          <td class="p-3">${a.slot}</td>
+          <td class="p-3">${badge(a.status)}</td>
+          <td class="p-3 space-x-2">
+            <button onclick="rescheduleAppt(${a.id})" class="bg-amber-500 text-white px-2.5 py-1 rounded text-xs">Reschedule</button>
+            <button onclick="cancelAppt(${a.id})" class="bg-rose-600 text-white px-2.5 py-1 rounded text-xs">Cancel</button>
+          </td>
+        </tr>
+      `).join('');
+
+      document.getElementById('db-table').innerHTML = appointments.map(a => `
+        <tr class="border-b">
+          <td class="p-2 border">${a.id}</td><td class="p-2 border">${a.num}</td><td class="p-2 border">${a.pid}</td>
+          <td class="p-2 border">${a.did}</td><td class="p-2 border">${a.sid}</td><td class="p-2 border">2026-12-10</td><td class="p-2 border">${a.status}</td>
+        </tr>
+      `).join('');
+
+      renderDoctors();
+      runApiMock();
+    }
+
+    function renderDoctors() {
+      const q = (document.getElementById('docSearch')?.value || '').toLowerCase();
+      document.getElementById('doctor-cards').innerHTML = doctors
+        .filter(d => d.name.toLowerCase().includes(q) || d.dept.toLowerCase().includes(q))
+        .map(d => `
+          <div class="border rounded-lg p-4 bg-slate-50">
+            <div class="flex justify-between items-start">
+              <div><h3 class="font-bold text-indigo-700">${d.name}</h3><p class="text-xs text-slate-500">${d.dept} • ${d.qual}</p></div>
+              <span class="text-xs font-mono bg-slate-200 px-2 py-0.5 rounded">${d.code}</span>
+            </div>
+            <div class="mt-3 flex flex-wrap gap-2">
+              ${d.slots.map(s => `<span class="text-xs px-2 py-1 rounded ${s.includes('AVAILABLE') ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-500'}">${s}</span>`).join('')}
+            </div>
+          </div>
+        `).join('');
+    }
+
+    function bookAppointment(e) {
+      e.preventDefault();
+      const newId = appointments.length + 1;
+      appointments.unshift({
+        id: newId, num: 'APT-2026-00' + newId, pid: 100 + newId, did: 12, sid: 55,
+        patient: document.getElementById('f-patient').value,
+        doctor: document.getElementById('f-doctor').value,
+        slot: document.getElementById('f-slot').value,
+        status: 'CONFIRMED'
+      });
+      const t = document.getElementById('toast-msg');
+      t.textContent = 'Payment Verified & Appointment APT-2026-00' + newId + ' Confirmed!';
+      t.classList.remove('hidden');
+      renderAll();
+    }
+
+    function rescheduleAppt(id) {
+      const a = appointments.find(x => x.id === id);
+      if (a) { a.slot = '2026-12-12 | 02:30 PM - 03:00 PM'; a.status = 'RESCHEDULED'; renderAll(); }
+    }
+
+    function cancelAppt(id) {
+      const a = appointments.find(x => x.id === id);
+      if (a) { a.status = 'CANCELLED'; renderAll(); }
+    }
+
+    function runApiMock() {
+      const method = document.getElementById('api-method').value;
+      document.getElementById('api-status').textContent = method === 'POST' ? '201 Created' : '200 OK';
+      document.getElementById('api-response').textContent = JSON.stringify({
+        status: "SUCCESS",
+        method: method,
+        timestamp: "2026-12-10T21:00:00Z",
+        totalRecords: appointments.length,
+        data: appointments[0]
+      }, null, 2);
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
